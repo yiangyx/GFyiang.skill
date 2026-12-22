@@ -1,4 +1,4 @@
 interface:
-  display_name: "GFyiang.skill · 哥飞需求挖掘"
-  short_description: "从 51 个工具词根挖掘网站需求，核查搜索意图、竞争、趋势与变现机会"
-  default_prompt: "用 $gfyiang 从美国英语市场的 Generator 词根出发，找出最值得先验证的工具站需求，列出证据和放弃其他词的原因。"
+  display_name: "GFyiang.skill · 哥飞需求挖掘与 SEO 建站"
+  short_description: "从找词、搜索意图到工具站上线，支持多语言、内容质量检查与老站 SEO 改造"
+  default_prompt: "用 $gfyiang 找一个值得验证的工具站需求，说明关键证据，给出首页、内页和内链方案。"

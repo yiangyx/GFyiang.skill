@@ -24,12 +24,26 @@ python scripts/filter_keywords.py export.xlsx --sheet "Keywords" --default-marke
 
 ## 阅读 JSON
 
-先读 `counts`，再分市场看 `rows`。每组内按状态和月量降序排列。`sources` 给出原文件、工作表与行号。只有市场相同、关键词仅有大小写、字符宽度或空白差异时才自动合并。相同词在多份表里数据冲突时回查原表，不挑更好看的数字。
+先读 `counts`，再分市场看 `rows`。每个市场先列候选，再列待核、未通过，各组内默认按月量降序。`sources` 给出原文件、工作表与行号。只有市场相同、关键词仅有大小写、字符宽度或空白差异时才自动合并。相同词在多份表里数据冲突时回查原表，不挑更好看的数字。
 
 | status | 后续动作 |
 |---|---|
 | candidate | 仅通过数值初筛，逐个复查搜索结果与趋势 |
 | review | 按 reasons 补市场、月量、难度或美元 CPC，或核对 conflicting_metrics 指向的来源 |
 | excluded | 按 high_kd、low_cpc、low_volume 解释未达到的门槛 |
+
+数据缺失时优先保留在 review，同时列出已知未通过的条件。比如模拟表第 7 行月量 450 且缺 KD，宽筛时 reasons 会同时列出 check_kd 和 low_volume。补齐 KD 也无法通过本轮月量门槛，暂时不必补查。基础指标互相冲突时先回原表核对，避免拿任意一行判断。
+
+## 宽筛和排序
+
+```bash
+python scripts/filter_keywords.py references/demo.csv --preset wide --sort kdroi
+python scripts/filter_keywords.py references/demo.csv --sort kgr_allintitle
+```
+
+- 默认 `starter` 保留原筛法。`wide` 要求月量 ≥ 30,000、KD ≤ 60、CPC > 0.01 美元。示例中只有 subtitle editor 进入宽筛候选。手动指定任一门槛只覆盖该项，显式传 `--min-cpc` 时含边界。实际门槛和运算符见 `rules`。
+- `--sort` 可用 `volume`、`cpc_usd`、`kdroi` 降序，或 `kd`、`kgr_allintitle`、`kgr_intitle` 升序。缺分排在同市场同状态末尾。排序不会改变初筛结论。
+- 可自备两列标题结果数 `Allintitle` 与 `Intitle`。分开除以月量得到对应 KGR。无可靠计数时留空，计数冲突的指标返回 null 并在 warnings 标记。KDRoi 为月量 × 美元 CPC ÷ KD，KD 为零时无法计算。示例中美国 batch subtitle converter 的两种 KGR 为 0.05 和 0.10，KDRoi 约 8.28。
+- 脚本不抓取搜索数据。按[选词与验证](discovery.md)复核原始查询、市场和意图，不能把 KGR 或 KDRoi 当作收益预测。
 
 导出表、筛选结果和用户的项目资料保留在任务工作区。公共仓库只使用模拟样例。

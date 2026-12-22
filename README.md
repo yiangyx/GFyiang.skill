@@ -1,43 +1,52 @@
 # GFyiang.skill
 
-**哥飞需求挖掘** · 从一个关键词出发，判断用户到底想完成什么、搜索结果里还有没有机会、第一版网页该验证哪件事。
+**哥飞需求挖掘与 SEO 建站** · 从一个搜索词出发，判断值不值得做，设计能完成任务的页面，上线后检查用户能否找到并用好它。已有网站也可以直接从 SEO 诊断开始。
 
-[下载 GFyiang.skill](https://raw.githubusercontent.com/yiangyx/GFyiang.skill/main/GFyiang.skill) · [查看技能指令](SKILL.md) · [浏览 51 个词根](references/roots.md) · [批量筛词说明](references/filter.md)
+[下载 GFyiang.skill](https://raw.githubusercontent.com/yiangyx/GFyiang.skill/main/GFyiang.skill) · [查看技能入口](SKILL.md) · [51 个词根](references/roots.md) · [批量筛词](references/filter.md) · [老站检查](references/audit.md)
 
 ## 直接试一次
 
-将下面一段发给能读取 GitHub 的 AI 助手。有明确市场或业务时，把例子换成自己的方向。
+将下面这段交给能读取 GitHub 仓库的助手。换掉示例里的市场和工具类型，就可以用在自己的项目上。
 
-> 请读取 https://github.com/yiangyx/GFyiang.skill 的 SKILL.md 和相关参考文件，按哥飞的方法，从美国英语市场的 Converter 词根里找一个值得验证的工具站需求。请查实际搜索结果，指出现有工具缺了哪一步、什么证据会推翻建议。拿不到的数据标为未知。
+> 请读取 https://github.com/yiangyx/GFyiang.skill 的 SKILL.md 和任务对应的参考文件。用哥飞的方法研究美国英语市场的字幕转换工具，给出最值得先验证的需求、放弃其他词的理由和一个能验证需求的页面方案。标明哪些是实查结果，哪些需要补证。
 
-支持导入 `.skill` 的客户端可使用上方下载包。它是一个 ZIP 压缩包，内含 `gfyiang/` 目录。手动安装到 Codex 时，将解压出的整个目录放入 `$CODEX_HOME/skills/`，未设置该变量时使用 `~/.codex/skills/`。新会话里用 `$gfyiang` 调用。
+支持导入 `.skill` 的客户端可使用上方下载包。包内是一个 `gfyiang/` 目录。手动安装到 Codex 时按 ZIP 解压，把整个目录放进 `$CODEX_HOME/skills/`，未设置该变量时使用 `~/.codex/skills/`。更新时替换原来的 `gfyiang/`，新会话里仍用 `$gfyiang`。
 
-## 三种用法
+## 根据手上已有的材料开始
 
-| 你手上有 | 可以这样问 |
+| 你的起点 | 可以这样问 |
 |---|---|
-| 一个行业 | 用 $gfyiang 帮我找面向独立摄影师的英语工具站机会。我只想做浏览器本地处理，先选一个最容易验证的需求。 |
-| 一个具体词 | 用 $gfyiang 检查 batch subtitle converter 在美国值得做吗？对比单文件和批量转换的搜索意图，找出放弃这个方向的理由。 |
-| 一份关键词表 | 用 $gfyiang 按国家筛选附件里的 Semrush 关键词，保留缺数据的行，复核最有希望的候选，给我一个优先顺序。 |
+| 只有行业 | 用 `$gfyiang` 漫游找词，面向独立摄影师，优先考虑浏览器本地能完成的任务。 |
+| 有关键词表 | 用 `$gfyiang` 先做低竞争筛选，再做大流量宽筛。按市场比较两组差异，说明哪些 KGR 和 KDRoi 算不出来。 |
+| 有一个主词 | 用 `$gfyiang` 分析 srt to vtt 的搜索意图。批量、Python 和反向转换该放同页还是拆页？给出 URL 和内链。 |
+| 有代码 | 用 `$gfyiang` 实现已经选定的工具内页，保留旧路径，测试正常、异常和移动端操作。 |
+| 要增加语言 | 用 `$gfyiang` 为英语工具站设计印地语版本，检查页面对应、切换、资源路径和 hreflang。 |
+| 上线后没流量 | 用 `$gfyiang` 根据我提供的 Search Console 信息分清抓取、索引和点击问题，按影响给出修复及复测步骤。 |
+| 已有网站 | 用 `$gfyiang` 审查首页、栏目和内页的十项 SEO 标记，区分需要原地修改的页面和真正值得新增的页面。 |
 
-## 它怎么做判断
+## 15 份资料如何落到技能里
 
-1. 先按国家看关键词变体、相关问题和相关词。默认保留 KD 0–29 且 CPC 至少 0.10 美元的词，按当地月搜索量降序查看。
-2. 复搜原词和常用表达，检查哪个结果真正解决了用户的问题。一个错拼、专名或相似短语，可能把一篇热门文章误当成工具需求。
-3. 看趋势、竞争页面、使用成本和变现条件，给出「优先验证」「待补证」或「暂缓」。如果值得试，写出首版的输入、输出和停止投入的条件。
+| 资料 | 技能里的操作 |
+|---|---|
+| 《养网站防老》第 1 步、《哥飞.ai 教你怎么挖掘出第一个关键词》、《漫游找词SOP》 | [六种找词入口、趋势、搜索结果和经营判断](references/discovery.md)，配合两套筛选条件与六种排序 |
+| 第 2 步分析搜索意图、第 3 步生成网页、第 4 步调整布局、第 5 步内页和内链 | [从联想词到可用页面](references/pages.md)，含拆页例子、实现要求与验收场景 |
+| 第 6 步增加多语言支持 | [语言与页面对应表、翻译和回归检查](references/languages.md) |
+| 第 7 步注册域名与部署、第 8 步统计、Search Console、外链和收录 | [上线前后检查与诊断](references/launch.md) |
+| 第 9 步 AI 内容质量 | [根据参考资料制作单项介绍、比较文章和工具说明](references/content.md) |
+| 《你需要了解的10个重要SEO元标签》上、中、下，《如何给一个已经上线的网站出SEO改造建议》 | [十项检查、保护旧网址、修复优先级与验收](references/audit.md) |
 
-**例如**，在[模拟表](references/demo.csv)里，`batch subtitle converter` 的美国月量为 2,400，KD 29，CPC 0.10 美元。两行重复记录只算一次。它通过了初筛，还需要看首页工具是否已经支持整批上传和打包下载。如果多数工具都能免费完成这两步，单靠“批量”就很难说服用户换工具。
+## 两个本地工具
 
-## 本地筛表
-
-从仓库根目录运行下面的命令。模拟数据应得到 3 组候选、1 组待核和 2 组未通过。
+从仓库根目录运行。Python 3.9+ 处理 CSV、TSV 和静态 HTML 只需标准库，XLSX 另需 openpyxl。
 
 ```bash
 python scripts/filter_keywords.py references/demo.csv
+python scripts/filter_keywords.py references/demo.csv --preset wide --sort kdroi
+python scripts/audit_html.py page.html
 ```
 
-Python 3.9+ 处理 CSV、TSV 时只用标准库，处理 XLSX 另需 openpyxl。脚本只读本地表格，无需密钥。实时搜索、Google Trends、Semrush 或 Similarweb 数据取决于使用者可用的工具和权限。没有这些数据时，技能会标明待验证的假设。
+[模拟表](references/demo.csv)的 7 条记录合并为 6 组。第一条命令得到 3 组候选、1 组待核、2 组未通过。第二条命令只留下 1 组大流量候选。第三条命令需把 `page.html` 换成自己的页面文件或导出目录，用于找重复标题、可疑规范链接、遗漏的图片描述等线索。
 
-## 方法来源
+两个脚本都只分析本地文件。实时排名、流量、竞品和收录情况需要相应的数据来源或访问权限。技能会区分实测与假设，不承诺排名或收录时长。
 
-本项目独立整理自哥飞的[《养网站防老第1步，挖掘出第1个需求》](https://new.web.cafe/tutorial/detail/adq47urFX7RVH2D54ekm6n)。沿用文中的 51 个词根与初筛方法，另写了查询示例、批量筛选脚本和决策流程。示例指标均为模拟值。
+方法独立整理自 Web.Cafe 的哥飞系列及社区资料。仓库提供重新编写的工作流程、示例和检查工具，平台设置以各模块链接的官方说明及项目实际配置为准。

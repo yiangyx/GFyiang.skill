@@ -88,12 +88,38 @@ def columns(headers, assume_usd):
         "kd": find("keyworddifficulty", "keyworddifficulty%", "kd%", "kd", "关键词难度", "难度"),
         "cpc": find("cpcusd", "cpc$", "cpc美元", "每次点击费用美元", "每次点击成本美元"),
         "currency": find("currency", "币种", "货币"),
+        "allintitle": find("allintitle", "allintitlecount", "allintitle结果数"),
+        "intitle": find("intitle", "intitlecount", "intitle结果数"),
     }
     if idx["keyword"] is None:
         raise ValueError("Missing Keyword / 关键词 column in first non-empty row")
     if idx["cpc"] is None and (assume_usd or idx["currency"] is not None):
         idx["cpc"] = find("cpc", "每次点击费用", "每次点击成本")
     return idx
+
+
+def add_scores(item):
+    volume, kd, cpc = item["volume"], item["kd"], item["cpc_usd"]
+    item["kdroi"] = None
+    if volume and kd and cpc is not None:
+        score = volume * cpc / kd
+        if math.isfinite(score):
+            item["kdroi"] = round(score, 8)
+    for op in ("allintitle", "intitle"):
+        values = item.pop(op)
+        if len(values) > 1:
+            item.setdefault("warnings", []).append("conflicting_" + op)
+        count = next(iter(values)) if len(values) == 1 else None
+        item[op] = count
+        item["kgr_" + op] = count / volume if volume and count is not None else None
+
+
+def sort_key(item, field):
+    value = item[field]
+    ascending = field in {"kd", "kgr_allintitle", "kgr_intitle"}
+    return (key(item["market"]), ("candidate", "review", "excluded").index(item["status"]),
+            value is None, (value or 0) * (1 if ascending else -1),
+            -(item["volume"] or 0), key(item["keyword"]))
 
 
 def screen(args):
@@ -122,7 +148,12 @@ def screen(args):
             total += 1
             group = (key(market), key(word)) if market else ("", total)
             item = groups.setdefault(group, dict(keyword=word, market=market or None,
-                                                volume=vol, kd=kd, cpc_usd=cpc, sources=[]))
+                                                volume=vol, kd=kd, cpc_usd=cpc, sources=[],
+                                                allintitle=set(), intitle=set()))
+            for op in ("allintitle", "intitle"):
+                count = number(fields[op], "volume")
+                if count is not None:
+                    item[op].add(count)
             if (item["volume"], item["kd"], item["cpc_usd"]) != (vol, kd, cpc):
                 item["conflict"] = True
             item["sources"].append({"file": path.name, "sheet": sheet, "row": line})
@@ -134,24 +165,27 @@ def screen(args):
         missing = [k for k in ("market", "volume", "kd", "cpc_usd") if item[k] is None]
         if item.pop("conflict", False):
             item.update(status="review", reasons=["conflicting_metrics"], volume=None, kd=None, cpc_usd=None)
-        elif missing:
-            item.update(status="review", reasons=["check_" + k for k in missing])
-        elif item["volume"] == 0 and not args.min_volume:
-            item.update(status="review", reasons=["zero_volume"])
         else:
-            reasons = []
-            if item["kd"] > args.max_kd:
-                reasons.append("high_kd")
-            if item["cpc_usd"] < args.min_cpc:
-                reasons.append("low_cpc")
-            if item["volume"] < args.min_volume:
-                reasons.append("low_volume")
-            item.update(status="excluded" if reasons else "candidate", reasons=reasons)
-    rows.sort(key=lambda r: (key(r["market"]), ("candidate", "review", "excluded").index(r["status"]),
-                             -(r["volume"] or 0), key(r["keyword"])))
+            review = ["check_" + k for k in missing]
+            if item["volume"] == 0 and not args.min_volume:
+                review.append("zero_volume")
+            failed = []
+            if item["kd"] is not None and item["kd"] > args.max_kd:
+                failed.append("high_kd")
+            cpc = item["cpc_usd"]
+            if cpc is not None and (cpc < args.min_cpc or (args.exclusive and cpc == args.min_cpc)):
+                failed.append("low_cpc")
+            if item["volume"] is not None and item["volume"] < args.min_volume:
+                failed.append("low_volume")
+            status = "review" if review else ("excluded" if failed else "candidate")
+            item.update(status=status, reasons=review + failed)
+        add_scores(item)
+    rows.sort(key=lambda r: sort_key(r, args.sort))
     counts = Counter(r["status"] for r in rows)
     return {"input_rows": total, "groups": len(rows), "counts": dict(counts),
-            "rules": {"max_kd": args.max_kd, "min_cpc_usd": args.min_cpc, "min_volume": args.min_volume},
+            "rules": {"preset": args.preset, "sort": args.sort, "max_kd": args.max_kd,
+                      "min_cpc_usd": args.min_cpc, "cpc_operator": ">" if args.exclusive else ">=",
+                      "min_volume": args.min_volume},
             "rows": rows}
 
 
@@ -161,11 +195,22 @@ def main():
     p.add_argument("--sheet", help="XLSX sheet, defaults to active sheet")
     p.add_argument("--default-market", help="Only for files without a market column")
     p.add_argument("--assume-usd", action="store_true", help="Confirm a generic CPC column is USD")
-    p.add_argument("--max-kd", type=float, default=29)
-    p.add_argument("--min-cpc", type=float, default=0.10)
-    p.add_argument("--min-volume", type=int, default=0)
+    p.add_argument("--preset", choices=["starter", "wide"], default="starter")
+    p.add_argument("--sort", choices=["volume", "kd", "cpc_usd", "kdroi", "kgr_allintitle", "kgr_intitle"],
+                   default="volume", help="Within market and status. Missing scores last.")
+    p.add_argument("--max-kd", type=float)
+    p.add_argument("--min-cpc", type=float, help="Inclusive USD minimum, overrides preset")
+    p.add_argument("--min-volume", type=int)
     p.add_argument("--output", type=Path, help="Write a new UTF-8 JSON file instead of stdout")
     args = p.parse_args()
+    wide = args.preset == "wide"
+    args.exclusive = wide and args.min_cpc is None
+    if args.max_kd is None:
+        args.max_kd = 60 if wide else 29
+    if args.min_cpc is None:
+        args.min_cpc = 0.01 if wide else 0.10
+    if args.min_volume is None:
+        args.min_volume = 30000 if wide else 0
     if not (0 <= args.max_kd <= 100 and math.isfinite(args.min_cpc)
             and args.min_cpc >= 0 and args.min_volume >= 0):
         p.error("Require 0 <= max-kd <= 100 and finite non-negative minima")
