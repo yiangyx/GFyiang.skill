@@ -122,6 +122,38 @@ def sort_key(item, field):
             -(item["volume"] or 0), key(item["keyword"]))
 
 
+def shortlist(rows, limit):
+    """Compare candidates within each market, retaining ties at the cutoff."""
+    by_market = {}
+    for row in rows:
+        if row["status"] == "candidate":
+            by_market.setdefault(key(row["market"]), []).append(row)
+    groups = []
+    for candidates in by_market.values():
+        ranks = [{} for _ in candidates]
+        for field in ("volume", "kd", "cpc_usd"):
+            order = sorted(range(len(candidates)), key=lambda i: candidates[i][field],
+                           reverse=field != "kd")
+            previous = None
+            for position, i in enumerate(order, 1):
+                value = candidates[i][field]
+                if value != previous:
+                    rank = position
+                    previous = value
+                ranks[i][field] = rank
+        picks = []
+        for row, rank_by_field in zip(candidates, ranks):
+            leading = [field for field, rank in rank_by_field.items() if rank <= limit]
+            if leading:
+                picks.append({"keyword": row["keyword"], "ranks": rank_by_field,
+                              "top_in": leading})
+        # Alphabetical order avoids implying a recommendation or weighting.
+        picks.sort(key=lambda item: key(item["keyword"]))
+        groups.append({"market": candidates[0]["market"], "candidates": len(candidates),
+                       "picks": picks})
+    return {"top_n": limit, "markets": groups}
+
+
 def screen(args):
     groups = {}
     total = 0
@@ -201,8 +233,12 @@ def main():
     p.add_argument("--max-kd", type=float)
     p.add_argument("--min-cpc", type=float, help="Inclusive USD minimum, overrides preset")
     p.add_argument("--min-volume", type=int)
+    p.add_argument("--shortlist", type=int, metavar="N",
+                   help="Also list top N by volume, lowest KD and highest CPC per market, including ties")
     p.add_argument("--output", type=Path, help="Write a new UTF-8 JSON file instead of stdout")
     args = p.parse_args()
+    if args.shortlist is not None and args.shortlist < 1:
+        p.error("--shortlist must be a positive integer")
     wide = args.preset == "wide"
     args.exclusive = wide and args.min_cpc is None
     if args.max_kd is None:
@@ -215,7 +251,10 @@ def main():
             and args.min_cpc >= 0 and args.min_volume >= 0):
         p.error("Require 0 <= max-kd <= 100 and finite non-negative minima")
     try:
-        data = json.dumps(screen(args), ensure_ascii=False, indent=2) + "\n"
+        result = screen(args)
+        if args.shortlist is not None:
+            result["shortlist"] = shortlist(result["rows"], args.shortlist)
+        data = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
         if args.output:
             with args.output.open("x", encoding="utf-8") as out:
                 out.write(data)

@@ -34,6 +34,16 @@ python scripts/filter_keywords.py export.xlsx --sheet "Keywords" --default-marke
 
 数据缺失时优先保留在 review，同时列出已知未通过的条件。比如模拟表第 7 行月量 450 且缺 KD，宽筛时 reasons 会同时列出 check_kd 和 low_volume。补齐 KD 也无法通过本轮月量门槛，暂时不必补查。基础指标互相冲突时先回原表核对，避免拿任意一行判断。
 
+## 一次查看每个市场的三份榜单
+
+```bash
+python scripts/filter_keywords.py references/demo.csv --shortlist 1
+```
+
+使用 `--shortlist N` 会在原 JSON 中额外返回 `shortlist.markets`。每个市场只对初筛通过的词排名。月量由高到低、KD 由低到高、美元 CPC 由高到低，任一项进入前 N 就列入 `picks`。并列保留，名次按 1、1、3 计算。某市场没有通过者时不生成该市场的榜单，仍可到 `rows` 查看淘汰和待核原因。
+
+每组的 `candidates` 是参与排名的词数。`ranks` 给出三项名次，`top_in` 给出入围项目。`picks` 按词语排序，不代表推荐次序。用市场和关键词回查 `rows` 的原始数值、KGR、KDRoi 和文件行号。示例中美国月量榜第一是 batch subtitle converter，另两个榜第一都是 subtitle file viewer。下一步按[第一个关键词](first-keyword.md)核查趋势、搜索结果和可实现的差异。
+
 ## 宽筛和排序
 
 ```bash

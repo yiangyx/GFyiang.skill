@@ -12,6 +12,18 @@
 
 支持导入 `.skill` 的客户端可使用上方下载包。包内是一个 `gfyiang/` 目录。手动安装到 Codex 时按 ZIP 解压，把整个目录放进 `$CODEX_HOME/skills/`，未设置该变量时使用 `~/.codex/skills/`。更新时替换原来的 `gfyiang/`，新会话里仍用 `$gfyiang`。
 
+## 从零选出第一个关键词
+
+> 用 `$gfyiang` 帮我选美国英语市场第一个工具站的主词。我只能做浏览器本地处理。请对比月搜索量、KD 和 CPC，核实趋势与搜索结果，最后只选一个先验证，并说明什么证据会让你放弃它。
+
+[完整选词流程与模拟决策表](references/first-keyword.md)涵盖词根扩展、竞品反查、新词发现、标题竞争、前排质量和商业价值判断。已经有表格时，可以一次生成各市场三份榜单的候选合集。
+
+```bash
+python scripts/filter_keywords.py references/demo.csv --shortlist 1
+```
+
+在这份模拟数据中，美国月量最高的低竞争词是 batch subtitle converter。KD 最低、CPC 最高的都是 subtitle file viewer。两者都值得复查，单看上榜次数无法决定做哪个。
+
 ## 根据手上已有的材料开始
 
 | 你的起点 | 可以这样问 |
@@ -28,7 +40,8 @@
 
 | 资料 | 技能里的操作 |
 |---|---|
-| 《养网站防老》第 1 步、《哥飞.ai 教你怎么挖掘出第一个关键词》、《漫游找词SOP》 | [六种找词入口、趋势、搜索结果和经营判断](references/discovery.md)，配合两套筛选条件与六种排序 |
+| 《哥飞.ai 教你怎么挖掘出第一个关键词》 | [为第一个站选主词](references/first-keyword.md)，用三份榜单选出值得复查的候选 |
+| 《养网站防老》第 1 步、《漫游找词SOP》 | [六种找词入口、趋势、搜索结果和经营判断](references/discovery.md)，配合两套筛选条件与六种排序 |
 | 第 2 步分析搜索意图、第 3 步生成网页、第 4 步调整布局、第 5 步内页和内链 | [从联想词到可用页面](references/pages.md)，含拆页例子、实现要求与验收场景 |
 | 第 6 步增加多语言支持 | [语言与页面对应表、翻译和回归检查](references/languages.md) |
 | 第 7 步注册域名与部署、第 8 步统计、Search Console、外链和收录 | [上线前后检查与诊断](references/launch.md) |
